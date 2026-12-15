@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const FO_WHATSAPP_NUMBER = "919037282156";
+
   // Footer Year
   const yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -20,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Dining & Rooftop Tabs
+  // Dining & Events Tabs
   const tabButtons = document.querySelectorAll(".tab-btn");
   const tabPanels = document.querySelectorAll(".tab-panel");
 
@@ -42,7 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Gallery Filter
   const filterButtons = document.querySelectorAll(".filter-btn");
-  const galleryItems = document.querySelectorAll(".gallery-item");
+  const galleryItems = Array.from(document.querySelectorAll(".gallery-item"));
 
   filterButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -57,37 +59,74 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Gallery Lightbox
+  // Gallery Lightbox with Next/Prev & Keyboard Support
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightboxImg");
   const lightboxCaption = document.getElementById("lightboxCaption");
   const lightboxClose = document.getElementById("lightboxClose");
+  const lightboxPrev = document.getElementById("lightboxPrev");
+  const lightboxNext = document.getElementById("lightboxNext");
+  let currentIndex = 0;
+
+  const getVisibleItems = () => galleryItems.filter((item) => !item.classList.contains("hidden"));
+
+  const showLightboxAt = (index) => {
+    const visible = getVisibleItems();
+    if (!visible.length || !lightbox) return;
+    currentIndex = (index + visible.length) % visible.length;
+    const item = visible[currentIndex];
+    const img = item.querySelector("img");
+    const cap = item.querySelector("figcaption");
+    if (!img) return;
+    lightboxImg.src = img.src;
+    lightboxImg.alt = img.alt;
+    lightboxCaption.textContent = cap ? cap.textContent : "";
+  };
+
+  const closeLightbox = () => {
+    if (!lightbox) return;
+    lightbox.classList.remove("open");
+    lightbox.setAttribute("aria-hidden", "true");
+  };
 
   galleryItems.forEach((item) => {
     item.addEventListener("click", () => {
-      const img = item.querySelector("img");
-      const cap = item.querySelector("figcaption");
-      if (!img || !lightbox) return;
-      lightboxImg.src = img.src;
-      lightboxImg.alt = img.alt;
-      lightboxCaption.textContent = cap ? cap.textContent : "";
+      const visible = getVisibleItems();
+      const idx = visible.indexOf(item);
+      if (idx === -1 || !lightbox) return;
+      showLightboxAt(idx);
       lightbox.classList.add("open");
       lightbox.setAttribute("aria-hidden", "false");
     });
   });
 
-  if (lightboxClose && lightbox) {
-    lightboxClose.addEventListener("click", () => {
-      lightbox.classList.remove("open");
-      lightbox.setAttribute("aria-hidden", "true");
-    });
-    lightbox.addEventListener("click", (e) => {
-      if (e.target === lightbox) {
-        lightbox.classList.remove("open");
-        lightbox.setAttribute("aria-hidden", "true");
-      }
+  if (lightboxPrev) {
+    lightboxPrev.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showLightboxAt(currentIndex - 1);
     });
   }
+
+  if (lightboxNext) {
+    lightboxNext.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showLightboxAt(currentIndex + 1);
+    });
+  }
+
+  if (lightboxClose && lightbox) {
+    lightboxClose.addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (!lightbox || !lightbox.classList.contains("open")) return;
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "ArrowLeft") showLightboxAt(currentIndex - 1);
+    if (e.key === "ArrowRight") showLightboxAt(currentIndex + 1);
+  });
 
   // Booking / Room Enquiry Modal
   const bookingModal = document.getElementById("bookingModal");
@@ -100,7 +139,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const copySummaryBtn = document.getElementById("copySummaryBtn");
   const whatsappLink = document.getElementById("whatsappLink");
 
-  // Set default dates (today and tomorrow)
   const today = new Date();
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -111,6 +149,15 @@ document.addEventListener("DOMContentLoaded", () => {
     checkInInput.min = formatISO(today);
     checkOutInput.value = formatISO(tomorrow);
     checkOutInput.min = formatISO(tomorrow);
+
+    checkInInput.addEventListener("change", () => {
+      if (checkOutInput.value <= checkInInput.value) {
+        const nextDay = new Date(checkInInput.value);
+        nextDay.setDate(nextDay.getDate() + 1);
+        checkOutInput.value = formatISO(nextDay);
+      }
+      checkOutInput.min = checkInInput.value;
+    });
   }
 
   document.querySelectorAll("[data-open-booking]").forEach((trigger) => {
@@ -163,7 +210,7 @@ document.addEventListener("DOMContentLoaded", () => {
       bookingResult.hidden = false;
 
       if (whatsappLink) {
-        whatsappLink.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+        whatsappLink.href = `https://wa.me/${FO_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
       }
     });
   }
